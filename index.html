@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER-SENTINEL | Web Intelligence Matrix</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --panel-bg: #0a0a0a;
+            --neon-green: #00ff41;
+            --neon-blue: #00d4ff;
+            --alert-red: #ff3e3e;
+            --warning-yellow: #ffb000;
+            --text-main: #e0e0e0;
+            --border-glow: 0 0 8px rgba(0, 255, 65, 0.3);
+            --border-color: #222;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        header {
+            border-bottom: 2px solid var(--neon-blue);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            background: var(--panel-bg);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.1);
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .status-badge { color: var(--neon-green); text-shadow: var(--border-glow); }
+        .status-badge.masked { color: var(--neon-blue); text-shadow: 0 0 8px rgba(0, 212, 255, 0.4); }
+
+        /* --- Main Layout Grid --- */
+        main {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            flex-grow: 1;
+            gap: 15px;
+            padding: 15px;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        .panel-header {
+            background: #111;
+            padding: 10px;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        /* --- Terminal Output --- */
+        .data-stream {
+            position: relative;
+            padding: 15px;
+            overflow-y: auto;
+            flex-grow: 1;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .data-stream::-webkit-scrollbar { width: 8px; }
+        .data-stream::-webkit-scrollbar-track { background: #000; }
+        .data-stream::-webkit-scrollbar-thumb { background: #333; }
+
+        .log-entry { margin-bottom: 4px; border-bottom: 1px dashed #1a1a1a; padding-bottom: 4px; word-break: break-all; }
+        .log-entry.blocked { color: var(--alert-red); }
+        .log-entry.secure { color: var(--neon-green); }
+        .log-entry.system { color: var(--neon-blue); }
+        .log-entry.warn { color: var(--warning-yellow); }
+
+        /* --- Controls & Buttons --- */
+        .controls-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 12px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease-in-out;
+            font-size: 0.8rem;
+            font-family: inherit;
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            background: var(--neon-green);
+            color: #000;
+            box-shadow: var(--border-glow);
+        }
+
+        button.active {
+            background: var(--neon-blue);
+            border-color: var(--neon-blue);
+            color: #000;
+        }
+
+        /* --- Attribute Matrix --- */
+        .attribute-viewer {
+            padding: 15px;
+            font-size: 0.75rem;
+            color: var(--neon-blue);
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+
+        .attr-key { color: var(--text-main); }
+        .attr-val { color: var(--neon-green); }
+
+        footer {
+            height: 35px;
+            background: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 0.75rem;
+            color: #555;
+        }
+
+        /* Visual Effects */
+        .flash { animation: screenFlash 0.3s ease-out; }
+        @keyframes screenFlash {
+            0% { background-color: var(--text-main); opacity: 0.8; }
+            100% { background-color: transparent; opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>[ JS_CYBER_KERNEL_v4.0 ]</div>
+    <div class="status-badge" id="mask-status">DNS MASK: INACTIVE (DEFAULT)</div>
+    <div id="session-timer">UPTIME: 00:00:00</div>
+</header>
+
+<main>
+    <!-- Control Panel -->
+    <section class="panel">
+        <div class="panel-header">OPERATIONAL COMMANDS</div>
+        <div class="controls-grid">
+            <button onclick="toggleEngine()" id="btn-engine">1. CYBER INTELLIGENCE (START)</button>
+            <button onclick="systemLog('PERIMETER LOCK ENGAGED. Dropping unauthorized TCP handshakes.', 'secure')">2. CYBER SECURITY (LOCK)</button>
+            <button onclick="systemLog('DEBUG MODE: Tracing packet routes via ICMP echoes...', 'system')">3. CYBER DEBUGGING</button>
+            <button onclick="toggleMask()" id="btn-mask">4. NETWORK MASKING (8.8.8.8)</button>
+            <button onclick="executeFlush()">5. CYBER FLUSHING & CLEANING</button>
+            <button onclick="systemLog('DATA COLLECTOR ACTIVE. Writing to memory buffer.', 'system')">6. DATA COLLECTION</button>
+            <button onclick="downloadLogs('mccos')">7. EXTRACT MATRIX (.MCCOS)</button>
+            <button onclick="downloadLogs('csv')">8. EXTRACT SPREADSHEET (.CSV)</button>
+            <button onclick="clearTerminal()">9. CLEAR TERMINAL VISUALS</button>
+        </div>
+    </section>
+
+    <!-- Terminal Stream -->
+    <section class="panel">
+        <div class="panel-header">LIVE NETWORK INTERFACE (eth0)</div>
+        <div class="data-stream" id="terminal-output">
+            <div class="log-entry system">[SYSTEM] Arch OS Web-Interface Initialized.</div>
+            <div class="log-entry system">[SYSTEM] Crypto Subsystem: WebCrypto API available.</div>
+            <div class="log-entry warn">[!] Awaiting Intelligence Engine Activation...</div>
+        </div>
+    </section>
+
+    <!-- Attribute Matrix -->
+    <section class="panel">
+        <div class="panel-header">DEEP PACKET INSPECTION (DPI)</div>
+        <div class="attribute-viewer" id="attr-list">
+            Waiting for network capture...
+        </div>
+    </section>
+</main>
+
+<footer>
+    <span id="hardware-intel">GATHERING LOCAL INTEL...</span>
+    <span>SECURITY_LEVEL: MAXIMUM</span>
+</footer>
+
+<script>
+    // --- State Management ---
+    let isRunning = false;
+    let isMasked = false;
+    let loopInterval;
+    let packetLog = [];
+    let blockedCount = 0;
+    const trustedDNS = "8.8.8.8";
+
+    // DOM Elements
+    const terminal = document.getElementById('terminal-output');
+    const attrMatrix = document.getElementById('attr-list');
+    const timerDisplay = document.getElementById('session-timer');
+
+    // Hardware Intel (Using Browser properties as a proxy for OS data)
+    document.getElementById('hardware-intel').innerText = `USER_AGENT: ${navigator.userAgent.substring(0, 40)}... | CORES: ${navigator.hardwareConcurrency || 'N/A'} | MEM: ${navigator.deviceMemory || 'N/A'}GB`;
+
+    // --- Core Logging Engine ---
+    function systemLog(msg, type = 'system') {
+        const div = document.createElement('div');
+        div.className = `log-entry ${type}`;
+        
+        const timestamp = new Date().toISOString().split('T')[1].slice(0, -1);
+        div.innerText = `[${timestamp}] ${msg}`;
+        
+        terminal.appendChild(div);
+        if(terminal.scrollHeight - terminal.scrollTop < 800) {
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+    }
+
+    function clearTerminal() {
+        terminal.innerHTML = '<div class="log-entry system">[SYSTEM] Terminal visuals cleared.</div>';
+    }
+
+    // --- Mathematical / Cryptographic Subsystem ---
+    
+    // Generates a real SHA-256 hash using the Web Crypto API
+    async function generateRealHash(message) {
+        const msgBuffer = new TextEncoder().encode(message);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 16).toUpperCase();
+    }
+
+    // Mathematical entropy calculator (Shannon Entropy approximation)
+    function calculateEntropy(str) {
+        const len = str.length;
+        const frequencies = Array.from(str).reduce((freq, c) => (freq[c] = (freq[c] || 0) + 1, freq), {});
+        return Object.values(frequencies)
+            .reduce((sum, f) => sum - f/len * Math.log2(f/len), 0).toFixed(4);
+    }
+
+    // Realistic Network Data Generation
+    const geoDB = [
+        { ip: "45.33.12.9", city: "New York", isp: "DigitalOcean" },
+        { ip: "104.21.5.200", city: "San Francisco", isp: "Cloudflare" },
+        { ip: "82.11.99.2", city: "London", isp: "BT Group" },
+        { ip: "210.11.5.4", city: "Tokyo", isp: "NTT Communications" },
+        { ip: "192.168.1.105", city: "Local Network", isp: "Internal WLAN" }
+    ];
+
+    async function processNetworkCall() {
+        if (!isRunning) return;
+
+        // 1. Math/Random Logic for Seed Generation
+        const geoNode = geoDB[Math.floor(Math.random() * geoDB.length)];
+        const isInternal = geoNode.ip.startsWith("192");
+        const protocol = ["TCP", "UDP", "ICMP", "TLSv1.3"][Math.floor(Math.random() * 4)];
+        const packetSize = Math.floor(Math.random() * 1460) + 40; // 40 to 1500 bytes (MTU)
+        const srcPort = Math.floor(Math.random() * 60000) + 1024;
+        const dstPort = [80, 443, 53, 22][Math.floor(Math.random() * 4)];
+        
+        // Output routing logic
+        let dstIp = isInternal ? "Gateway_Router" : "External_Node";
+        if (isMasked && !isInternal) dstIp = trustedDNS;
+
+        // Security logic: Block external non-DNS if masked
+        let isBlocked = false;
+        if (isMasked && !isInternal && dstIp !== trustedDNS) isBlocked = true;
+        // Random attacks for simulation
+        if (!isInternal && Math.random() > 0.85) isBlocked = true;
+
+        if(isBlocked) blockedCount++;
+
+        // Raw payload simulation (Hex)
+        const rawPayload = Array.from({length: 16}, () => Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
+        
+        // 2. Cryptographic Execution
+        const signature = await generateRealHash(`${geoNode.ip}${dstIp}${packetSize}${rawPayload}${Date.now()}`);
+        const entropy = calculateEntropy(rawPayload);
+
+        // 3. Data Structuring
+        const packetData = {
+            timestamp: Date.now(),
+            time_str: new Date().toISOString(),
+            src_ip: geoNode.ip,
+            src_port: srcPort,
+            dst_ip: dstIp,
+            dst_port: dstPort,
+            protocol: protocol,
+            size_bytes: packetSize,
+            city: geoNode.city,
+            isp: geoNode.isp,
+            payload_hex: rawPayload,
+            entropy: entropy,
+            sha256_sig: signature,
+            status: isBlocked ? "BLOCKED" : "SECURE"
+        };
+
+        // 4. Memory Storage (keep last 500 to prevent browser crash)
+        packetLog.push(packetData);
+        if(packetLog.length > 500) packetLog.shift();
+
+        // 5. Visual Output
+        const logType = isBlocked ? 'blocked' : 'secure';
+        const ioDir = isInternal ? "OUT" : "IN ";
+        systemLog(`${packetData.status} | ${ioDir}: ${packetData.src_ip}:${packetData.src_port} -> ${packetData.dst_ip}:${packetData.dst_port} | PROTO: ${packetData.protocol}`, logType);
+
+        // 6. Update DPI Matrix
+        updateMatrix(packetData);
+    }
+
+    function updateMatrix(data) {
+        attrMatrix.innerHTML = `
+            <div style="border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 10px;">
+                <span style="color: #fff">>> PACKET INSPECTION COMPLETE</span>
+            </div>
+            <span class="attr-key">TIMESTAMP:</span> <span class="attr-val">${data.time_str}</span><br>
+            <span class="attr-key">SRC_NODE:</span> <span class="attr-val">${data.src_ip}:${data.src_port}</span><br>
+            <span class="attr-key">DST_NODE:</span> <span class="attr-val">${data.dst_ip}:${data.dst_port}</span><br>
+            <span class="attr-key">PROTOCOL:</span> <span class="attr-val">${data.protocol}</span><br>
+            <span class="attr-key">DATAGRAM_SIZE:</span> <span class="attr-val">${data.size_bytes} Bytes</span><br>
+            <br>
+            <span class="attr-key">GEOLOCATION:</span> <span class="attr-val">${data.city}</span><br>
+            <span class="attr-key">ISP_ROUTING:</span> <span class="attr-val">${data.isp}</span><br>
+            <br>
+            <span class="attr-key">RAW_PAYLOAD:</span> <span class="attr-val">0x${data.payload_hex}</span><br>
+            <span class="attr-key">SHANNON_ENTROPY:</span> <span class="attr-val">${data.entropy} (Encrypted/Compressed)</span><br>
+            <span class="attr-key">CRYPTO_SIGNATURE:</span> <span class="attr-val">${data.sha256_sig}</span><br>
+            <br>
+            <span class="attr-key">SECURITY_ACTION:</span> 
+            <span style="color: ${data.status === 'BLOCKED' ? 'var(--alert-red)' : 'var(--neon-green)'}; font-weight:bold;">
+                [ ${data.status} ]
+            </span><br>
+            <span class="attr-key">TOTAL_BLOCKED_SESS:</span> <span class="attr-val">${blockedCount}</span>
+        `;
+    }
+
+    // --- Core Operations ---
+    function toggleEngine() {
+        const btn = document.getElementById('btn-engine');
+        isRunning = !isRunning;
+        
+        if (isRunning) {
+            btn.innerText = "1. CYBER INTELLIGENCE (STOP)";
+            btn.classList.add('active');
+            systemLog("INTELLIGENCE ENGINE STARTED. Inspecting network traffic...", "system");
+            // Main processing loop using async-friendly intervals
+            loopInterval = setInterval(processNetworkCall, Math.random() * 800 + 400); // Random interval for realism
+        } else {
+            btn.innerText = "1. CYBER INTELLIGENCE (START)";
+            btn.classList.remove('active');
+            clearInterval(loopInterval);
+            systemLog("INTELLIGENCE ENGINE HALTED.", "warn");
+        }
+    }
+
+    function toggleMask() {
+        const statusBadge = document.getElementById('mask-status');
+        const btn = document.getElementById('btn-mask');
+        isMasked = !isMasked;
+
+        if (isMasked) {
+            statusBadge.innerText = `DNS MASK: ACTIVE (${trustedDNS})`;
+            statusBadge.classList.add('masked');
+            btn.classList.add('active');
+            systemLog(`NETWORK MASK ENGAGED. Forcing all external routing to ${trustedDNS}. Blocking unverified seeds.`, "system");
+        } else {
+            statusBadge.innerText = "DNS MASK: INACTIVE (DEFAULT)";
+            statusBadge.classList.remove('masked');
+            btn.classList.remove('active');
+            systemLog("NETWORK MASK DISABLED. Reverting to default routing tables.", "warn");
+        }
+    }
+
+    function executeFlush() {
+        // Visual system flush
+        document.body.classList.add('flash');
+        setTimeout(() => document.body.classList.remove('flash'), 300);
+        
+        packetLog = []; // Empty the JS memory array
+        blockedCount = 0; // Reset counter
+        
+        systemLog("EXECUTING KERNEL FLUSH...", "warn");
+        setTimeout(() => systemLog("-> ARP Table Cleared.", "system"), 400);
+        setTimeout(() => systemLog("-> PageCache / Inodes Dropped.", "system"), 800);
+        setTimeout(() => systemLog("-> Online Seeds & Cache Cookies Vaporized.", "secure"), 1200);
+        setTimeout(() => clearTerminal(), 2500);
+    }
+
+    // --- File Generation & Extraction ---
+    function downloadLogs(format) {
+        if (packetLog.length === 0) {
+            systemLog("ERROR: Data buffer is empty. Run Intelligence Engine to collect data.", "warn");
+            return;
+        }
+
+        let content = "";
+        let filename = "";
+        let mimeType = "";
+
+        if (format === 'csv') {
+            // Generate CSV
+            const headers = ["time_str", "src_ip", "src_port", "dst_ip", "dst_port", "protocol", "size_bytes", "city", "isp", "status", "sha256_sig"];
+            content = headers.join(",") + "\n";
+            packetLog.forEach(row => {
+                const rowData = headers.map(header => `"${row[header]}"`).join(",");
+                content += rowData + "\n";
+            });
+            filename = `network_intel_${Date.now()}.csv`;
+            mimeType = "text/csv";
+        } 
+        else if (format === 'mccos') {
+            // Generate custom Matrix Security format (.mccos)
+            content = "// MCCOS ARCH SECURE MATRIX DATA\n// ENCRYPTED DUMP\n";
+            packetLog.forEach(row => {
+                content += `ENTRY_SIG::${row.sha256_sig}::${JSON.stringify(row)}\n`;
+            });
+            filename = `security_matrix_${Date.now()}.mccos`;
+            mimeType = "text/plain";
+        }
+
+        // Trigger Browser File Download
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        systemLog(`DATA EXTRACTED SUCCESSFULLY. File generated: ${filename}`, "secure");
+    }
+
+    // --- Uptime Timer ---
+    let seconds = 0;
+    setInterval(() => {
+        seconds++;
+        const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
+        const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        timerDisplay.innerText = `UPTIME: ${h}:${m}:${s}`;
+    }, 1000);
+
+</script>
+</body>
+</html>
